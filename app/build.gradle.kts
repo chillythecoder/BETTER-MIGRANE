@@ -27,6 +27,12 @@ android {
         }
         debug { applicationIdSuffix = ".debug"; versionNameSuffix = "-debug" }
     }
+
+    packaging {
+        resources {
+            excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+        }
+    }
 }
 
 dependencies {
