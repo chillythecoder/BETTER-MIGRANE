@@ -142,7 +142,7 @@ class MainActivity : Activity() {
         page.addView(space(18))
         page.addView(section("CUSTOM FPS TARGET"))
         val customCard = card()
-        customCard.addView(text("Enter any FPS value. BETTER MIGRANE will find a supported refresh-rate and frame-interval combination, or explain why the target cannot be applied.", 12, false, Color.LTGRAY))
+        customCard.addView(text("Enter any FPS value. ",12, false, Color.LTGRAY))
         fpsInput = edit("Example: 45", prefs.getInt("custom_target", 0).takeIf { it > 0 }?.toString() ?: "")
         fpsInput.inputType = android.text.InputType.TYPE_CLASS_NUMBER
         customCard.addView(fpsInput, marginTop(12))
@@ -156,7 +156,7 @@ class MainActivity : Activity() {
         }
         customCard.addView(quickTargets)
         customCard.addView(actionButton("CHECK CUSTOM FPS") { validateCustomTarget() }, marginTop(10))
-        customCard.addView(text("FPS and display Hz are different. The FPS target is a frame-pacing request for compatible VR content, not a guarantee that every game will render at that rate.", 11, false, Color.GRAY), marginTop(10))
+        customCard.addView(text("FPS and display Hz are different. The FPS target is a frame-pacing for compatible VR content, not a guarantee that every game will render at that rate.", 11, false, Color.GRAY), marginTop(10))
         page.addView(customCard)
 
         page.addView(space(18))
@@ -169,9 +169,9 @@ class MainActivity : Activity() {
         page.addView(space(18))
         page.addView(section("ON-DEVICE WIRELESS ADB"))
         val adbCard = card()
-        adbStatusText = text("Not connected. Enable Wireless Debugging in Quest Developer settings.", 12, false, Color.LTGRAY)
+        adbStatusText = text("Not connected", 12, false, Color.LTGRAY)
         adbCard.addView(adbStatusText)
-        adbCard.addView(text("Use the same headset’s Wi-Fi IP address. Pairing port and connection port are different values.", 11, false, Color.GRAY), marginTop(7))
+        adbCard.addView(text("Use the same headset’s Wi-Fi IP address (device ip). Pairing port and connection port are different values.", 11, false, Color.GRAY), marginTop(7))
         hostInput = edit("Headset IP address", localIpv4())
         pairPortInput = edit("Pairing port", prefs.getString("pair_port", "") ?: "")
         pairingCodeInput = edit("6-digit pairing code", "")
@@ -184,7 +184,7 @@ class MainActivity : Activity() {
         adbCard.addView(actionButton("PAIR AND CONNECT") { pairAndConnect() }, marginTop(12))
         adbCard.addView(actionButton("CONNECT USING SAVED AUTHORIZATION") { connectOnly() }, marginTop(8))
         adbCard.addView(actionButton("DISCONNECT", top = 8, outline = true) { disconnectAdb() })
-        adbCard.addView(text("Setup: Quest Settings → System → Developer → Wireless Debugging. Open the pairing-code dialog for the pairing port/code, then return to the main Wireless Debugging page for the connection port. Approve any on-headset authorization prompt.", 11, false, Color.GRAY), marginTop(10))
+        adbCard.addView(text("Setup: Quest Settings(lightning launcher) about headset -> spam build number until your dev then → System → Developer → Wireless Debugging. Open the pairing-code dialog for the pairing port/code, then return to the main Wireless Debugging page for the connection port. Approve any on-headset authorization prompt.", 11, false, Color.GRAY), marginTop(10))
         page.addView(adbCard)
 
         page.addView(space(18))
@@ -192,7 +192,7 @@ class MainActivity : Activity() {
         val updateCard = card()
         updateText = text("Installed version 1.0.0", 13, false, Color.LTGRAY)
         updateCard.addView(updateText)
-        updateCard.addView(actionButton("CHECK FOR UPDATES") { checkForUpdates(silent = false) }, marginTop(10))
+        updateCard.addView(actionButton("CHECK FOR UPDATES ON THE REPO") { checkForUpdates(silent = false) }, marginTop(10))
         autoUpdateSwitch = Switch(this).apply {
             text = "Check automatically on launch"
             setTextColor(Color.WHITE)
@@ -206,29 +206,29 @@ class MainActivity : Activity() {
         page.addView(section("SETTINGS"))
         val settings = card()
         autoApplySwitch = Switch(this).apply {
-            text = "Reconnect and reapply saved FPS target on launch"
+            text = "Reconnect and reapply"
             setTextColor(Color.WHITE)
             isChecked = prefs.getBoolean("auto_apply", false)
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("auto_apply", checked).apply() }
         }
         settings.addView(autoApplySwitch)
-        settings.addView(text("Wireless Debugging ports may change after reboot. Automatic reapply only works when the saved connection endpoint is still active.", 11, false, Color.GRAY), marginTop(5))
+        settings.addView(text("Wireless Debugging ports may change after reboot.", 11, false, Color.GRAY), marginTop(5))
         settings.addView(text("Device: ${Build.MODEL}\nAndroid: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\nApp: 1.0.0", 12, false, Color.LTGRAY), marginTop(12))
-        settings.addView(actionButton("OPEN GITHUB REPOSITORY") {
+        settings.addView(actionButton("OPEN GITHUB REPO") {
             openUrl("https://github.com/chillythecoder/BETTER-MIGRANE")
         }, marginTop(10), outline = true)
         page.addView(settings)
 
         page.addView(space(18))
-        page.addView(text("BETTER MIGRANE  •  MADE BY CHILLY", 10, true, Color.DKGRAY).apply { gravity = Gravity.CENTER })
-        page.addView(text("Refresh-rate changes use Meta Horizon OS developer properties. Changes may be reset by a headset reboot.", 10, false, Color.DKGRAY).apply { gravity = Gravity.CENTER }, marginTop(6))
+        page.addView(text("BETTER MIGRANE", 10, true, Color.DKGRAY).apply { gravity = Gravity.CENTER })
+        page.addView(text("Refresh-rate changes use Meta Horizon OS developer properties.", 10, false, Color.DKGRAY).apply { gravity = Gravity.CENTER }, marginTop(6))
         setContentView(scroll)
     }
 
     private fun validateCustomTarget() {
         val target = fpsInput.text.toString().trim().toIntOrNull()
         if (target == null || target !in 1..240) {
-            toast("Enter a whole-number FPS target between 1 and 240.")
+            toast("Enter a whole-number FPS target between 1 and 240. (IF SUPPORTED)")
             return
         }
         prefs.edit().putInt("custom_target", target).apply()
@@ -258,7 +258,7 @@ class MainActivity : Activity() {
     private fun applyCadence(targetFps: Int, refreshHz: Int, interval: Int) {
         val client = adb
         if (client == null) {
-            toast("Connect Wireless ADB first. No setting was changed.")
+            toast("Connect Wireless ADB first.")
             return
         }
         status("Applying ${targetFps} FPS target…")
@@ -277,10 +277,10 @@ class MainActivity : Activity() {
                         prefs.edit().putInt("saved_target", targetFps).putInt("saved_rate", refreshHz).putInt("saved_interval", interval).apply()
                         status("ADB confirmed properties: ${refreshHz} Hz / interval $interval. Requested cadence: $targetFps FPS. Launch or restart the VR title to test the cadence.")
                         refreshDisplayInfo()
-                        toast("Quest properties accepted. Game FPS still depends on the game/runtime.")
+                        toast("Quest properties accepted.")
                     } else {
                         status("The Quest did not confirm the requested properties. Rate='$rateRead', interval='$intervalRead'.")
-                        toast("Setting was not confirmed. Check Developer Mode and ADB permissions.")
+                        toast("Setting was not confirmed. Check Developer Mode and ADB permission.")
                     }
                 }
             } catch (e: Exception) {
