@@ -1,25 +1,23 @@
-name: BETTER MIGRANE Android Build
+name: BETTER MIGRANE Android Release
 
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build Release APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -27,16 +25,35 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Make Gradle executable
-        run: chmod +x ./gradlew
-
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
         with:
-          name: BETTER-MIGRANE-APK
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          validate-wrappers: false
+
+      - name: Build Release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Rename APK
+        run: |
+          mkdir -p release
+          cp app/build/outputs/apk/release/*.apk release/BETTER-MIGRANE.apk
+
+      - name: Generate release tag
+        id: version
+        run: |
+          echo "tag=v1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: BETTER MIGRANE ${{ steps.version.outputs.tag }}
+          body: |
+            ## BETTER MIGRANE
+
+            New Android release.
+
+            Download BETTER-MIGRANE.apk below.
+          files: release/BETTER-MIGRANE.apk
+          generate_release_notes: true
+          make_latest: true
