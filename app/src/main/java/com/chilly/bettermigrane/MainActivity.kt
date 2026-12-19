@@ -214,11 +214,9 @@ class MainActivity : Activity() {
         settings.addView(autoApplySwitch)
         settings.addView(text("Wireless Debugging ports may change after reboot.", 11, false, Color.GRAY), marginTop(5))
         settings.addView(text("Device: ${Build.MODEL}\nAndroid: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\nApp: 1.0.0", 12, false, Color.LTGRAY), marginTop(12))
-        settings.addView(actionButton("OPEN GITHUB REPO") {
-        // ...
-        })
+        settings.addView(actionButton("OPEN GITHUB REPO", top = 10, outline = true) {
             openUrl("https://github.com/chillythecoder/BETTER-MIGRANE")
-        }, marginTop(10), outline = true)
+        })
         page.addView(settings)
 
         page.addView(space(18))
