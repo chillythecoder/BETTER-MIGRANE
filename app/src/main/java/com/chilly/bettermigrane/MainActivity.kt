@@ -145,14 +145,43 @@ class MainActivity : Activity() {
         customCard.addView(text("Enter any FPS value. ",12, false, Color.LTGRAY))
         fpsInput = edit("Example: 45", prefs.getInt("custom_target", 0).takeIf { it > 0 }?.toString() ?: "")
         fpsInput.inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        fpsInput.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        fpsInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                validateCustomTarget()
+                true
+            } else false
+        }
         customCard.addView(fpsInput, marginTop(12))
-        val quickTargets = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf(40, 35, 15).forEach { target ->
-            val targetButton = actionButton("${target} FPS") { fpsInput.setText(target.toString()); validateCustomTarget() }
-            val available = findCadence(target) != null
-            targetButton.isEnabled = available
-            targetButton.alpha = if (available) 1f else 0.38f
-            quickTargets.addView(targetButton, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(6); topMargin = dp(8) })
+        val quickTargets = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        // Show every exact cadence representable by the refresh modes reported by this headset.
+        // Keep 15 FPS visible on every model; it is enabled only where an exact cadence exists.
+        val presetTargets = (CadencePlanner.supportedTargets(detectedRates) + 15).distinct().sortedDescending()
+        presetTargets.chunked(3).forEach { targets ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            targets.forEach { target ->
+                val targetButton = actionButton("${target} FPS") {
+                    fpsInput.setText(target.toString())
+                    validateCustomTarget()
+                }
+                val available = findCadence(target) != null
+                targetButton.isEnabled = available
+                targetButton.alpha = if (available) 1f else 0.38f
+                row.addView(
+                    targetButton,
+                    LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                        marginEnd = dp(6)
+                        topMargin = dp(8)
+                    }
+                )
+            }
+            repeat(3 - targets.size) {
+                row.addView(View(this), LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                    marginEnd = dp(6)
+                    topMargin = dp(8)
+                })
+            }
+            quickTargets.addView(row)
         }
         customCard.addView(quickTargets)
         customCard.addView(actionButton("CHECK CUSTOM FPS") { validateCustomTarget() }, marginTop(10))
@@ -249,7 +278,7 @@ class MainActivity : Activity() {
     }
 
     private fun findCadence(target: Int): Pair<Int, Int>? {
-        // The Quest system debug UI documents swapInterval values 0–3; positive intervals are used here.
+        // Check exact integer frame cadences against this headset's reported display modes.
         return CadencePlanner.findCadence(target, detectedRates)
     }
 
@@ -437,6 +466,21 @@ class MainActivity : Activity() {
     }
 
     private fun supportedRatesForDevice(): List<Int> {
+        // Prefer the modes Android reports for the actual connected headset. This avoids
+        // hard-coding one Quest model's refresh-rate list and supports future Quest headsets.
+        val displayManager = getSystemService(DISPLAY_SERVICE) as? DisplayManager
+        val reportedRates = displayManager
+            ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+            ?.supportedModes
+            ?.map { it.refreshRate.toInt() }
+            ?.filter { it in 30..240 }
+            ?.distinct()
+            ?.sorted()
+            .orEmpty()
+
+        if (reportedRates.isNotEmpty()) return reportedRates
+
+        // Fallback only for devices whose Android display service does not expose supportedModes.
         val description = (Build.MODEL + " " + Build.DEVICE + " " + Build.PRODUCT).lowercase(Locale.US)
         return when {
             description.contains("quest pro") -> listOf(72, 80, 90)
